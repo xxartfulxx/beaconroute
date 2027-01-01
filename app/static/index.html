@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeaconRoute — Day 1 Live Check</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <header class="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold text-emerald-400">BeaconRoute</h1>
+        <p class="text-sm text-slate-400">Google ADK + Gemini Helium + Google Maps</p>
+      </div>
+      <span id="health-badge" class="text-xs px-3 py-1 rounded-full bg-slate-800">Checking...</span>
+    </header>
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+      <h2 class="font-semibold">1. Runtime Gemini ADK Smoke Test</h2>
+      <textarea id="report-input" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-sm">Flash flood on Hope Road near Kingston, utility pole leaning, two sedans stuck.</textarea>
+      <button id="run-btn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm">Run ADK Triage Agent</button>
+      <pre id="result-box" class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-emerald-300 whitespace-pre-wrap">Waiting for test run...</pre>
+    </section>
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3">
+      <h2 class="font-semibold">2. Google Maps Live Canvas Check</h2>
+      <div id="map" class="w-full h-80 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-sm text-slate-500">Loading map...</div>
+    </section>
+  </div>
+  <script>
+    async function init() {
+      const health = await fetch("/api/health").then(r => r.json());
+      const badge = document.getElementById("health-badge");
+      badge.textContent = `Model: ${health.model} | Gemini Key: ${health.gemini_key_configured ? "OK" : "MISSING"}`;
+      badge.className = `text-xs px-3 py-1 rounded-full ${health.gemini_key_configured ? "bg-emerald-950 text-emerald-300 border border-emerald-700" : "bg-rose-950 text-rose-300"}`;
+      const cfg = await fetch("/api/public-config").then(r => r.json());
+      if (cfg.maps_browser_key) {
+        const s = document.createElement("script");
+        s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(cfg.maps_browser_key)}&callback=initMap`;
+        s.async = true;
+        document.head.appendChild(s);
+      } else {
+        document.getElementById("map").textContent = "Add MAPS_BROWSER_KEY in .env to render Google Map.";
+      }
+    }
+    window.initMap = function () {
+      new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 18.0179, lng: -76.8099 },
+        zoom: 12,
+      });
+    };
+    document.getElementById("run-btn").addEventListener("click", async () => {
+      const box = document.getElementById("result-box");
+      box.textContent = "Calling Google ADK + gemini-helium...";
+      const report = document.getElementById("report-input").value;
+      const res = await fetch("/api/smoke-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ report }),
+      });
+      box.textContent = JSON.stringify(await res.json(), null, 2);
+    });
+    init();
+  </script>
+</body>
+</html>

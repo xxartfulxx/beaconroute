@@ -1,0 +1,17 @@
+[project]
+name = "beaconroute"
+version = "0.1.0"
+description = "Autonomous multi-agent disaster & civic dispatch engine powered by Google ADK, Gemini Helium, and Google Maps."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi[standard]>=0.115.0",
+    "google-adk>=1.18.0",
+    "google-genai>=1.0.0",
+    "httpx>=0.27.0",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+    "tenacity>=9.0.0",
+]
+
+[tool.fastapi]
+entrypoint = "app.main:app"
